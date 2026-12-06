@@ -160,6 +160,10 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { border: 1px solid var(--line); background: var(--input); color: var(--text); font: inherit; font-size: .8rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
   main[hidden] { display: none; }
+  .tabs { display: flex; gap: 6px; background: var(--input); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 12px 0 0; }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: .95rem; font-weight: 600; padding: 10px 6px; border-radius: 9px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .view[hidden] { display: none; }
   .banner.demo { background: color-mix(in srgb, #7c3aed 14%, transparent); line-height: 1.7; }
   .banner.demo[hidden] { display: none; }
   .banner.demo a, .banner.demo button { color: var(--accent); font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
@@ -171,7 +175,7 @@
   .view-only { display: none; }
   body.viewer .view-only { display: block; }
   body.viewer .edit-only { display: none !important; }
-  body.viewer #shareBtn { grid-column: 1 / -1; }
+  body.viewer #shareBtn, body.viewer #wShareBtn { grid-column: 1 / -1; }
   .banner { margin-top: 10px !important; padding: 8px 12px; border-radius: 10px; background: var(--b-soft); color: var(--text) !important; font-size: .85rem; }
   .toast {
     position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
@@ -185,12 +189,18 @@
 <body>
 <main id="mainPage">
   <header>
-    <h1>⚡ Electricity Bill Splitter</h1>
-    <p>Main meter + submeter → who pays what</p>
+    <h1 id="appTitle">⚡ Electricity Bill Splitter</h1>
+    <p id="appSub">Main meter + submeter → who pays what</p>
     <p class="banner demo" id="demoBanner" hidden>🧪 Demo mode · sample data on this phone only, never synced.
       <a href="./?demo">Editor demo</a> · <a href="./?demo&viewer">Uncle's view</a> · <button type="button" id="demoReset">Reset</button> · <a href="./">Exit</a></p>
     <p class="banner view-only">👁 View-only · history is shared from <b id="bannerName">Rushikesh</b>'s phone</p>
+    <div class="tabs" role="tablist" aria-label="Bill type">
+      <button type="button" role="tab" data-tab="elec" aria-selected="true">⚡ Electricity</button>
+      <button type="button" role="tab" data-tab="water" aria-selected="false">💧 Water</button>
+    </div>
   </header>
+
+  <div class="view" id="elecView">
 
   <section class="card">
     <h2>Bill</h2>
@@ -270,7 +280,7 @@
   </section>
 
   <section class="card">
-    <h2>History <small id="histNote">saved on this phone</small></h2>
+    <h2>History <small class="hist-note">saved on this phone</small></h2>
     <ul class="hist" id="hist"></ul>
   </section>
 
@@ -282,6 +292,69 @@
       <button class="btn full" id="rdMain" type="button">Main meter</button>
     </div>
   </section>
+  </div>
+
+  <div class="view" id="waterView" hidden>
+  <section class="card">
+    <h2>Water bill</h2>
+    <div class="row">
+      <label>Bill month
+        <input type="month" id="wMonth">
+      </label>
+      <label>Total bill (₹)
+        <input type="number" id="wTotal" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 600">
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Water meter</h2>
+    <div class="row">
+      <label>Previous reading
+        <input type="number" id="wPrev" inputmode="decimal" step="any" min="0">
+      </label>
+      <label>Current reading
+        <input type="number" id="wCur" inputmode="decimal" step="any" min="0">
+      </label>
+    </div>
+    <p class="units">Units used: <b id="wUnits">–</b></p>
+  </section>
+
+  <section class="card">
+    <h2>Split <small>50 / 50</small></h2>
+    <div class="result">
+      <div class="person a">
+        <div class="name" id="wNameA">Rushikesh</div>
+        <div class="amt" id="wAmtA">₹0</div>
+        <div class="meta" id="wMetaA">Half the bill</div>
+      </div>
+      <div class="person b">
+        <div class="name" id="wNameB">Prashant</div>
+        <div class="amt" id="wAmtB">₹0</div>
+        <div class="meta" id="wMetaB">Half the bill</div>
+      </div>
+    </div>
+    <div class="breakdown" id="wBreakdown" style="margin-top:12px"></div>
+    <p class="err" id="wErr" hidden></p>
+    <div class="btns">
+      <button class="btn primary edit-only" id="wSaveBtn" type="button">Save month</button>
+      <button class="btn" id="wShareBtn" type="button">Share</button>
+      <button class="btn full" id="wBreakupBtn" type="button">📋 View breakup</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>History <small class="hist-note">saved on this phone</small></h2>
+    <ul class="hist" id="wHist"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Meter readings</h2>
+    <div class="btns" style="margin-top:0">
+      <button class="btn full" id="rdWater" type="button">💧 Water meter</button>
+    </div>
+  </section>
+  </div>
 
   <section class="card" id="syncCard" hidden>
     <h2><span class="dot" id="syncDot"></span>Sync between phones <small id="syncStatus"></small></h2>
@@ -328,7 +401,7 @@
 <main id="allPage" hidden>
   <header class="page-head">
     <button type="button" class="back" id="allBack" aria-label="Back">‹ Back</button>
-    <h1>All history</h1>
+    <h1 id="allTitle">All history</h1>
     <p id="allSummary"></p>
   </header>
   <div id="allList"></div>
@@ -375,6 +448,8 @@
     save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} },
   };
   let data = Object.assign({ names: { a: "Rushikesh", b: "Prashant" }, mode: "units", draft: {}, history: [], syncCode: null, pendingMigrate: false }, store.load());
+  // Water bills: same shape as electricity months plus type: "water"; split 50 / 50.
+  data.water ||= []; data.wdraft ||= {}; data.tab ||= "elec";
 
   // 14 months of realistic sample bills: summer months use more units, older months are fully paid.
   function demoData() {
@@ -466,7 +541,7 @@
     $("subUnits").textContent = r.subU != null ? fmtU(r.subU) : "–";
     $("fixedWrap").hidden = data.mode !== "fixed";
     $("modeHint").hidden = data.mode !== "units";
-    document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === data.mode)));
+    document.querySelectorAll("#fixedCard .seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === data.mode)));
 
     $("err").hidden = !r.err; $("err").textContent = r.err || "";
     $("saveBtn").disabled = $("shareBtn").disabled = $("breakupBtn").disabled = !r.ok;
@@ -531,13 +606,31 @@
       [`${nB} pays`, `${fmtU(e.otherU)} × ₹${r4}${plusFixed}`, inr(e.b), "b"],
       ["Check", `${inr(e.a)} + ${inr(e.b)}`, inr(e.a + e.b), "check"],
     );
-    if (e.paid || e.savedAt) {
-      [["a", nA], ["b", nB]].forEach(([k, n]) => {
-        const p = (e.paid || {})[k] || {};
-        rows.push([`${n}'s payment`, p.paid ? [p.remark, p.date && fmtDate(p.date)].filter(Boolean).join(" · ") || "—" : "", p.paid ? "Paid ✓" : "Not paid", p.paid ? "paid-row" : "unpaid-row"]);
-      });
-    }
+    payRows(e, rows);
     return { rows, rate: r4, fixed };
+  }
+
+  function payRows(e, rows) {
+    if (!(e.paid || e.savedAt)) return;
+    const { a: nA, b: nB } = e.names || data.names;
+    [["a", nA], ["b", nB]].forEach(([k, n]) => {
+      const p = (e.paid || {})[k] || {};
+      rows.push([`${n}'s payment`, p.paid ? [p.remark, p.date && fmtDate(p.date)].filter(Boolean).join(" · ") || "—" : "", p.paid ? "Paid ✓" : "Not paid", p.paid ? "paid-row" : "unpaid-row"]);
+    });
+  }
+
+  // Water: total bill split 50 / 50; meter readings are recorded for the units used.
+  function waterRows(e) {
+    const { a: nA, b: nB } = e.names || data.names;
+    const rows = [
+      ["Water meter units", `${e.cur} − ${e.prev}`, `${fmtU(e.units)} units`],
+      ["Total bill amount", "from the bill", inr(e.total)],
+      [`${nA} pays`, `${inr(e.total)} ÷ 2`, inr(e.a), "a"],
+      [`${nB} pays`, `${inr(e.total)} ÷ 2`, inr(e.b), "b"],
+      ["Check", `${inr(e.a)} + ${inr(e.b)}`, inr(e.a + e.b), "check"],
+    ];
+    payRows(e, rows);
+    return { rows };
   }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -554,12 +647,16 @@
     $("breakup").showModal();
   }
 
+  const isWater = (e) => e.type === "water";
+  const listOf = (e) => (isWater(e) ? data.water : data.history);
+
   function showBreakup(e) {
     // If this month is saved, show the saved entry so payment status appears (and can be edited).
-    const saved = data.history.find((h) => h.month && h.month === e.month);
-    if (saved && !e.savedAt && saved.total === e.total && saved.mainCur === e.mainCur && saved.subCur === e.subCur) e = saved;
-    const { rows } = breakupRows(e);
-    showTable(`Breakup · ${monthLabel(e.month)}`,
+    const saved = listOf(e).find((h) => h.month && h.month === e.month);
+    if (saved && !e.savedAt && saved.total === e.total &&
+      (isWater(e) ? saved.cur === e.cur && saved.prev === e.prev : saved.mainCur === e.mainCur && saved.subCur === e.subCur)) e = saved;
+    const { rows } = isWater(e) ? waterRows(e) : breakupRows(e);
+    showTable(`${isWater(e) ? "💧 Water" : "Breakup"} · ${monthLabel(e.month)}`,
       [{ label: "Item" }, { label: "How", cls: "how" }, { label: "Amount", cls: "val" }],
       rows.map(([k, how, val, who]) => ({ cells: [k, how, val], cls: who === "a" || who === "b" ? `pay ${who}` : who || "" })),
       summaryText(e));
@@ -613,26 +710,37 @@
   $("rdA").onclick = () => showReadings("a");
   $("rdB").onclick = () => showReadings("b");
   $("rdMain").onclick = () => showReadings("main");
+  $("rdWater").onclick = () => {
+    const hist = data.water.filter((h) => h.month).sort((x, y) => y.month.localeCompare(x.month));
+    if (!hist.length) { toast("No saved water bills yet"); return; }
+    const title = "Water meter readings";
+    const cols = [{ label: "Month" }, { label: "Readings", cls: "how" }, { label: "Units used", cls: "val" }];
+    const rows = hist.map((h) => ({ cells: [monthLabel(h.month), `${h.prev} → ${h.cur}`, fmtU(h.units)] }));
+    showTable(title, cols, rows, [`💧 ${title}`, ``, ...rows.map((r) => r.cells.join("  |  "))].join("\n"));
+  };
 
   function summaryText(e) {
-    const { rows } = breakupRows(e);
-    const lines = [`⚡ Electricity bill – ${monthLabel(e.month)}`, ``, ...rows.map(([k, how, val]) => `${k}: ${val}` + (how ? `  (${how})` : ""))];
+    const w = isWater(e);
+    const { rows } = w ? waterRows(e) : breakupRows(e);
+    const lines = [`${w ? "💧 Water" : "⚡ Electricity"} bill – ${monthLabel(e.month)}`, ``, ...rows.map(([k, how, val]) => `${k}: ${val}` + (how ? `  (${how})` : ""))];
     // Saved + synced month: add a view-only link that opens the app on this month.
-    const isSaved = data.history.some((h) => h.month && h.month === e.month);
-    if (isSaved && data.syncCode && sync.cfg) lines.push(``, `Open this month in the app (view-only):`, sync.link(false, e.month));
+    const isSaved = listOf(e).some((h) => h.month && h.month === e.month);
+    if (isSaved && data.syncCode && sync.cfg) lines.push(``, `Open this month in the app (view-only):`, sync.link(false, e.month, w ? "water" : ""));
     // Demo: link to Uncle's view demo on the same month (works on the same phone; demo data never syncs).
     if (isSaved && DEMO) lines.push(``, `Open this month in Uncle's view (demo):`, `${location.origin}${location.pathname}?demo&viewer#m=${e.month}`);
     return lines.join("\n");
   }
 
   // Month opened from a shared link (…#view=CODE&m=YYYY-MM): load it into the form and show its breakup.
-  let pendingMonth = null;
+  let pendingMonth = null; // { month, kind: "elec" | "water" }
   function openPendingMonth() {
     if (!pendingMonth) return;
-    const h = data.history.find((x) => x.month === pendingMonth);
+    const water = pendingMonth.kind === "water";
+    const h = (water ? data.water : data.history).find((x) => x.month === pendingMonth.month);
     if (!h) return; // not loaded yet; try again after the next sync update
     pendingMonth = null;
-    if (!sync.canEdit()) loadEntry(h); // viewers: prefill the form; never overwrite the editor's draft
+    setTab(water ? "water" : "elec");
+    if (!sync.canEdit()) (water ? wLoad : loadEntry)(h); // viewers: prefill the form; never overwrite the editor's draft
     $("mainPage").scrollIntoView();
     if (!$("breakup").open && !$("payDlg").open) showBreakup(h);
   }
@@ -653,8 +761,12 @@
       const p = (h.paid || {})[k] || {};
       return `<span class="badge ${p.paid ? "paid" : "unpaid"}">${esc(h.names[k])}: ${p.paid ? "Paid ✓" + (p.remark ? " · " + esc(p.remark) : "") : "Not paid"}</span>`;
     };
+    const w = isWater(h);
+    const detail = w
+      ? `${esc(h.names.a)} ${inr(h.a)} · ${esc(h.names.b)} ${inr(h.b)} · ${fmtU(h.units)} units`
+      : `${esc(h.names.a)} ${inr(h.a)} (${fmtU(h.subU)}u) · ${esc(h.names.b)} ${inr(h.b)} (${fmtU(h.otherU)}u)`;
     li.innerHTML = `<div class="m"><b>${monthLabel(h.month)} · ${inr(h.total)}</b>
-      <span>${esc(h.names.a)} ${inr(h.a)} (${fmtU(h.subU)}u) · ${esc(h.names.b)} ${inr(h.b)} (${fmtU(h.otherU)}u)</span>
+      <span>${detail}</span>
       <div class="badges">${badge("a")}${badge("b")}</div>
       <div class="links"><button class="bd-link" type="button">View breakup ›</button>${sync.canEdit() ? `<button class="bd-link pay-link" type="button">Mark as paid ›</button>` : ""}</div></div>`;
     li.querySelector(".bd-link").onclick = () => showBreakup(h);
@@ -663,38 +775,45 @@
     open.className = "x"; open.textContent = "↺"; open.title = "Load into form"; open.setAttribute("aria-label", "Load");
     open.onclick = () => {
       if (!$("allPage").hidden) history.back();
-      loadEntry(h); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Loaded " + monthLabel(h.month));
+      (w ? wLoad : loadEntry)(h); window.scrollTo({ top: 0, behavior: "smooth" }); toast("Loaded " + monthLabel(h.month));
     };
     const del = document.createElement("button");
     del.className = "x"; del.textContent = "×"; del.title = "Delete"; del.setAttribute("aria-label", "Delete");
     del.onclick = () => {
       if (!confirm(`Delete ${monthLabel(h.month)}?${sync.on() ? " (Also deletes it on the other phone.)" : ""}`)) return;
-      data.history = data.history.filter((x) => x !== h); store.save(data); renderHistory();
-      sync.remove(h.month);
+      if (w) data.water = data.water.filter((x) => x !== h); else data.history = data.history.filter((x) => x !== h);
+      store.save(data); renderHistory();
+      sync.remove(h);
     };
     li.append(open);
     if (sync.canEdit()) li.append(del);
     return li;
   }
 
+  const sortedOf = (kind) => [...(kind === "water" ? data.water : data.history)].sort((x, y) => (y.month || "").localeCompare(x.month || ""));
+
   function renderHistory() {
-    const sorted = [...data.history].sort((x, y) => (y.month || "").localeCompare(x.month || ""));
-    const ul = $("hist");
-    ul.innerHTML = "";
-    if (!sorted.length) ul.innerHTML = `<li><p class="empty">No saved months yet. Saved months pre-fill next month's previous readings.</p></li>`;
-    sorted.slice(0, SHOW).forEach((h) => ul.append(historyItem(h)));
-    if (sorted.length > SHOW) {
-      const li = document.createElement("li");
-      li.className = "more";
-      li.innerHTML = `<button type="button" class="btn full">Show all (${sorted.length} months) ›</button>`;
-      li.firstChild.onclick = openAllPage;
-      ul.append(li);
-    }
-    if (!$("allPage").hidden) renderAllPage(sorted);
+    ["elec", "water"].forEach((kind) => {
+      const sorted = sortedOf(kind);
+      const ul = $(kind === "water" ? "wHist" : "hist");
+      ul.innerHTML = "";
+      if (!sorted.length) ul.innerHTML = `<li><p class="empty">No saved months yet. Saved months pre-fill next month's previous reading${kind === "water" ? "" : "s"}.</p></li>`;
+      sorted.slice(0, SHOW).forEach((h) => ul.append(historyItem(h)));
+      if (sorted.length > SHOW) {
+        const li = document.createElement("li");
+        li.className = "more";
+        li.innerHTML = `<button type="button" class="btn full">Show all (${sorted.length} months) ›</button>`;
+        li.firstChild.onclick = () => openAllPage(kind);
+        ul.append(li);
+      }
+    });
+    if (!$("allPage").hidden) renderAllPage(sortedOf(allKind));
   }
 
   // ---- All history page (its own screen; the phone's back button returns to the main screen)
+  let allKind = "elec";
   function renderAllPage(sorted) {
+    $("allTitle").textContent = allKind === "water" ? "💧 Water history" : "⚡ Electricity history";
     const box = $("allList");
     box.innerHTML = "";
     const unpaid = sorted.reduce((n, h) => n + ["a", "b"].filter((k) => !((h.paid || {})[k] || {}).paid).length, 0);
@@ -714,7 +833,8 @@
       ul.append(historyItem(h));
     });
   }
-  function openAllPage() {
+  function openAllPage(kind) {
+    allKind = kind;
     history.pushState({ page: "all" }, "");
     showAllPage(true);
   }
@@ -722,7 +842,7 @@
     $("allPage").hidden = !on;
     $("mainPage").hidden = on;
     if (on) {
-      renderAllPage([...data.history].sort((x, y) => (y.month || "").localeCompare(x.month || "")));
+      renderAllPage(sortedOf(allKind));
       showAllPage.y = window.scrollY;
       window.scrollTo(0, 0);
     } else {
@@ -744,7 +864,7 @@
   // Payment status per person: entry.paid = { a: { paid, remark, date }, b: {...} }
   function showPay(h) {
     if (!sync.canEdit()) return;
-    $("payTitle").textContent = `Payment · ${monthLabel(h.month)}`;
+    $("payTitle").textContent = `${isWater(h) ? "💧 Water payment" : "Payment"} · ${monthLabel(h.month)}`;
     $("payRows").innerHTML = "";
     ["a", "b"].forEach((k) => {
       const p = (h.paid || {})[k] || {};
@@ -813,7 +933,7 @@
     ["total", "mainCur", "subCur", "fixed", "mainPrev", "subPrev"].forEach((f) => ($(f).value = ""));
     persistDraft(); render(); prefillPrev();
   });
-  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#fixedCard .seg button").forEach((b) => b.addEventListener("click", () => {
     data.mode = b.dataset.mode; store.save(data); render();
   }));
 
@@ -850,12 +970,13 @@
 
   ["setA", "setB"].forEach((id, i) => $(id).addEventListener("input", (e) => {
     data.names[i ? "b" : "a"] = e.target.value.trim() || (i ? "Prashant" : "Rushikesh");
-    store.save(data); render();
+    store.save(data); render(); wRender();
     clearTimeout(sync.nt); sync.nt = setTimeout(() => sync.putNames(), 800);
   }));
 
   $("clearBtn").onclick = () => {
     if (!confirm("Clear all fields in the form? (History is kept.)")) return;
+    if (data.tab === "water") { wFields.forEach((f) => ($(f).value = "")); wPersist(); wRender(); return; }
     fields.forEach((f) => ($(f).value = "")); persistDraft(); render();
   };
 
@@ -872,10 +993,10 @@
     try {
       const d = JSON.parse(await file.text());
       if (!Array.isArray(d.history)) throw new Error();
-      if (!confirm(`Restore ${d.history.length} saved month(s)? This replaces current history.`)) return;
+      if (!confirm(`Restore ${d.history.length} electricity + ${(d.water || []).length} water month(s)? This replaces current history.`)) return;
       const { syncCode, editKey, editorUid, pendingMigrate, ...rest } = d; // keep this phone's sync setting
-      data = Object.assign(data, rest); store.save(data); init(); toast("Backup restored");
-      data.history.forEach((h) => sync.put(h));
+      data = Object.assign(data, rest); data.water = rest.water || []; store.save(data); init(); toast("Backup restored");
+      [...data.history, ...data.water].forEach((h) => sync.put(h));
     } catch { alert("That file isn't a valid backup."); }
     e.target.value = "";
   };
@@ -890,6 +1011,100 @@
     persistDraft(); render();
   }
 
+  // ---- water bill (one meter, total split 50 / 50)
+  const wFields = ["wMonth", "wTotal", "wPrev", "wCur"];
+  function wCalc() {
+    const v = { total: num($("wTotal").value), prev: num($("wPrev").value), cur: num($("wCur").value) };
+    const units = v.prev != null && v.cur != null ? v.cur - v.prev : null;
+    const out = { ok: false, v, units };
+    if (units != null && units < 0) return { ...out, err: "Current reading is lower than previous." };
+    if (units == null || v.total == null) return out;
+    const a = Math.round((v.total / 2) * 100) / 100;
+    const b = Math.round((v.total - a) * 100) / 100; // a + b === total exactly
+    return { ...out, ok: true, a, b };
+  }
+  function wRender() {
+    const r = wCalc();
+    const { a: nA, b: nB } = data.names;
+    $("wNameA").textContent = nA; $("wNameB").textContent = nB;
+    $("wUnits").textContent = r.units != null ? fmtU(r.units) : "–";
+    $("wErr").hidden = !r.err; $("wErr").textContent = r.err || "";
+    $("wSaveBtn").disabled = $("wShareBtn").disabled = $("wBreakupBtn").disabled = !r.ok;
+    if (!r.ok) {
+      $("wAmtA").textContent = $("wAmtB").textContent = "₹0";
+      $("wMetaA").textContent = $("wMetaB").textContent = "Enter readings";
+      $("wBreakdown").innerHTML = "";
+      return r;
+    }
+    $("wAmtA").textContent = inr(r.a); $("wAmtB").textContent = inr(r.b);
+    $("wMetaA").textContent = $("wMetaB").textContent = "Half the bill · 50%";
+    $("wBreakdown").innerHTML = [["Units used", fmtU(r.units)], ["Total bill", inr(r.v.total)]]
+      .map(([k, val]) => `<div><span>${k}</span><b>${val}</b></div>`).join("");
+    return r;
+  }
+  function wPersist() {
+    data.wdraft = Object.fromEntries(wFields.map((f) => [f, $(f).value]));
+    store.save(data);
+  }
+  function wEntry(r, month) {
+    return { type: "water", month, total: r.v.total, prev: r.v.prev, cur: r.v.cur, units: r.units, a: r.a, b: r.b, names: { ...data.names } };
+  }
+  function wLoad(h) {
+    $("wMonth").value = h.month || ""; $("wTotal").value = h.total;
+    $("wPrev").value = h.prev; $("wCur").value = h.cur;
+    wPersist(); wRender();
+  }
+  // If the previous reading is empty, fill it from the latest saved water month before the form's month.
+  function wPrefill() {
+    if ($("wPrev").value !== "") return;
+    const m = $("wMonth").value;
+    const last = data.water.filter((h) => h.month && (!m || h.month < m)).sort((x, y) => y.month.localeCompare(x.month))[0];
+    if (!last) return;
+    $("wPrev").value = last.cur;
+    wPersist(); wRender();
+  }
+  wFields.forEach((f) => $(f).addEventListener("input", () => { wPersist(); wRender(); }));
+  $("wMonth").addEventListener("change", () => {
+    const m = $("wMonth").value;
+    if (!m) return;
+    const saved = data.water.find((h) => h.month === m);
+    if (saved) { wLoad(saved); return; }
+    ["wTotal", "wPrev", "wCur"].forEach((f) => ($(f).value = ""));
+    wPersist(); wRender(); wPrefill();
+  });
+  $("wSaveBtn").onclick = () => {
+    const r = wCalc(); if (!r.ok || !sync.canEdit()) return;
+    const month = $("wMonth").value;
+    if (!month) { toast("Pick the bill month first"); $("wMonth").focus(); return; }
+    const entry = { ...wEntry(r, month), savedAt: new Date().toISOString() };
+    const i = data.water.findIndex((h) => h.month === month);
+    if (i >= 0) {
+      if (!confirm(`Water bill for ${monthLabel(month)} is already saved. Replace it?`)) return;
+      if (data.water[i].paid) entry.paid = data.water[i].paid; // keep payment status
+      data.water[i] = entry;
+    } else data.water.push(entry);
+    store.save(data);
+    sync.put(entry);
+    // Start next month: current reading becomes previous reading.
+    $("wMonth").value = nextMonth(month);
+    $("wPrev").value = r.v.cur; $("wTotal").value = $("wCur").value = "";
+    wPersist(); renderHistory(); wRender();
+    toast(`Saved water · ${monthLabel(month)} ✓`);
+  };
+  $("wShareBtn").onclick = () => { const r = wCalc(); if (r.ok) shareText(summaryText(wEntry(r, $("wMonth").value))); };
+  $("wBreakupBtn").onclick = () => { const r = wCalc(); if (r.ok) showBreakup(wEntry(r, $("wMonth").value)); };
+
+  // ---- tabs
+  function setTab(t) {
+    data.tab = t === "water" ? "water" : "elec"; store.save(data);
+    const w = data.tab === "water";
+    $("elecView").hidden = w; $("waterView").hidden = !w;
+    $("appTitle").textContent = w ? "💧 Water Bill Splitter" : "⚡ Electricity Bill Splitter";
+    $("appSub").textContent = w ? "Water bill → split equally" : "Main meter + submeter → who pays what";
+    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === data.tab)));
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+
   // ---- sync (Firebase Firestore; enabled only when firebase-config.js has a config)
   // data.syncCode = household code (read access). data.editKey = only on the owner's phone (write access).
   // Writes are enforced by firestore.rules: only anonymous-auth users registered with the edit key can write.
@@ -903,13 +1118,15 @@
     namesDoc() { return this.fs.doc(...this.hh("meta", "names")); },
     queue: [],
     write(fn) { if (!this.on() || !data.editKey) return; this.ready ? fn() : this.queue.push(fn); },
+    // Water months share the months collection as "water-YYYY-MM" (no rules change needed).
+    docId(entry) { return isWater(entry) ? `water-${entry.month}` : entry.month; },
     put(entry) {
       if (!entry.month) return;
-      this.write(() => this.fs.setDoc(this.fs.doc(this.col(), entry.month), entry).catch((e) => this.status("error", e)));
+      this.write(() => this.fs.setDoc(this.fs.doc(this.col(), this.docId(entry)), entry).catch((e) => this.status("error", e)));
     },
-    remove(month) {
-      if (!month) return;
-      this.write(() => this.fs.deleteDoc(this.fs.doc(this.col(), month)).catch((e) => this.status("error", e)));
+    remove(entry) {
+      if (!entry.month) return;
+      this.write(() => this.fs.deleteDoc(this.fs.doc(this.col(), this.docId(entry))).catch((e) => this.status("error", e)));
     },
     putNames() {
       this.write(() => this.fs.setDoc(this.namesDoc(), { ...data.names }).catch((e) => this.status("error", e)));
@@ -928,7 +1145,8 @@
       $("syncDot").hidden = !on; $("syncStatus").hidden = !on;
       document.body.classList.toggle("viewer", !this.canEdit());
       $("ownerName").textContent = $("bannerName").textContent = data.names.a;
-      $("histNote").textContent = !this.canEdit() ? "view-only" : on && this.cfg ? "shared, only you can edit" : "saved on this phone";
+      const note = !this.canEdit() ? "view-only" : on && this.cfg ? "shared, only you can edit" : "saved on this phone";
+      document.querySelectorAll(".hist-note").forEach((n) => (n.textContent = note));
       renderHistory();
     },
     // Accepts a full invite link or a bare code. Returns { code, edit } or null.
@@ -939,6 +1157,7 @@
         code,
         edit: (s.match(/edit=([A-Za-z0-9]{20,64})/) || [])[1] || null,
         month: (s.match(/(?:^|&)m=(\d{4}-\d{2})/) || [])[1] || null,
+        kind: /(?:^|&)k=water(?:&|$)/.test(s) ? "water" : "elec",
       };
     },
     async adopt({ code, edit }) {
@@ -978,7 +1197,7 @@
         toast(`${monthLabel(link.month)} isn't in this demo – tap Reset in the banner`);
         return false;
       }
-      if (link.month) pendingMonth = link.month;
+      if (link.month) pendingMonth = { month: link.month, kind: link.kind || "elec" };
       if (this.cfg && !(link.code === data.syncCode && (data.editKey || !link.edit))) {
         const msg = link.edit ? "Open the shared bill history with EDIT access on this phone?" : "Open the shared bill history (view-only) on this phone?";
         if (confirm(msg)) { await this.adopt(link); toast(link.edit ? "Joined as editor ✓" : "Joined – view-only ✓"); return true; }
@@ -1030,12 +1249,14 @@
           if (data.pendingMigrate && !snap.metadata.fromCache) {
             // First connection as editor: upload months that only exist on this phone.
             const remote = new Set(snap.docs.map((d) => d.id));
-            data.history.filter((h) => h.month && !remote.has(h.month)).forEach((h) => this.put(h));
+            [...data.history, ...data.water].filter((h) => h.month && !remote.has(this.docId(h))).forEach((h) => this.put(h));
             data.pendingMigrate = false; store.save(data);
           }
           if (data.pendingMigrate) return; // wait for server data before replacing local history
-          data.history = snap.docs.map((d) => d.data());
-          store.save(data); renderHistory(); prefillPrev(); openPendingMonth();
+          const all = snap.docs.map((d) => d.data());
+          data.history = all.filter((h) => !isWater(h));
+          data.water = all.filter(isWater);
+          store.save(data); renderHistory(); prefillPrev(); wPrefill(); openPendingMonth();
           this.status(snap.metadata.fromCache || snap.metadata.hasPendingWrites ? "offline" : "ok");
         }, (e) => this.status("error", e)));
         this.unsubs.push(fs.onSnapshot(this.namesDoc(), (d) => {
@@ -1044,13 +1265,13 @@
           data.names = { a: n.a || "Rushikesh", b: n.b || "Prashant" }; store.save(data);
           if (document.activeElement !== $("setA")) $("setA").value = data.names.a;
           if (document.activeElement !== $("setB")) $("setB").value = data.names.b;
-          render(); this.ui();
+          render(); wRender(); this.ui();
         }, (e) => this.status("error", e)));
       } catch (e) { this.status("error", e); }
     },
-    link(withEdit, month) {
+    link(withEdit, month, kind) {
       const base = `${location.origin}${location.pathname}#view=${data.syncCode}`;
-      return (withEdit ? `${base}&edit=${data.editKey}` : base) + (month ? `&m=${month}` : "");
+      return (withEdit ? `${base}&edit=${data.editKey}` : base) + (month ? `&m=${month}` : "") + (month && kind === "water" ? "&k=water" : "");
     },
   };
 
@@ -1072,7 +1293,7 @@
     toast(link.edit ? "Joined as editor ✓" : "Joined – view-only ✓");
   };
   $("inviteBtn").onclick = async () => {
-    const text = `View our electricity bill history (view-only):\n${sync.link(false)}`;
+    const text = `View our electricity & water bill history (view-only):\n${sync.link(false)}`;
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === "AbortError") return; } }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
   };
@@ -1108,8 +1329,11 @@
       const d = new Date();
       $("month").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     }
+    wFields.forEach((f) => ($(f).value = data.wdraft[f] ?? ""));
+    if (!$("wMonth").value) $("wMonth").value = $("month").value;
     $("setA").value = data.names.a; $("setB").value = data.names.b;
-    renderHistory(); render(); prefillPrev();
+    setTab(data.tab);
+    renderHistory(); render(); prefillPrev(); wRender(); wPrefill();
   }
   init();
   sync.init();

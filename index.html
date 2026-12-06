@@ -66,7 +66,9 @@
   }
   h2 { font-size: 1rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
   h2 small { font-weight: 400; color: var(--muted); font-size: .8rem; margin-left: auto; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .row > label { min-width: 0; }
+  input[type="date"], input[type="month"] { min-width: 0; max-width: 100%; }
   label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
   label span.hint { display: block; font-size: .72rem; }
   input, select {
@@ -317,7 +319,15 @@
         <input type="number" id="wCur" inputmode="decimal" step="any" min="0">
       </label>
     </div>
-    <p class="units">Units used: <b id="wUnits">–</b></p>
+    <div class="row">
+      <label>Previous reading date
+        <input type="date" id="wPrevDate">
+      </label>
+      <label>Current reading date
+        <input type="date" id="wCurDate">
+      </label>
+    </div>
+    <p class="units">Units used: <b id="wUnits">–</b><span id="wDays"></span></p>
   </section>
 
   <section class="card">
@@ -624,6 +634,7 @@
   function waterRows(e) {
     const { a: nA, b: nB } = e.names || data.names;
     const rows = [
+      ...(e.days ? [["Reading period", periodText(e), `${e.days} days`]] : []),
       ["Water meter units", `${e.cur} − ${e.prev}`, `${fmtU(e.units)} units`],
       ["Total bill amount", "from the bill", inr(e.total)],
       [`${nA} pays`, `${inr(e.total)} ÷ 2`, inr(e.a), "a"],
@@ -715,8 +726,8 @@
     const hist = data.water.filter((h) => h.month).sort((x, y) => y.month.localeCompare(x.month));
     if (!hist.length) { toast("No saved water bills yet"); return; }
     const title = "Water meter readings";
-    const cols = [{ label: "Month" }, { label: "Readings", cls: "how" }, { label: "Units used", cls: "val" }];
-    const rows = hist.map((h) => ({ cells: [monthLabel(h.month), `${h.prev} → ${h.cur}`, fmtU(h.units)] }));
+    const cols = [{ label: "Read on" }, { label: "Readings", cls: "how" }, { label: "Units used", cls: "val" }];
+    const rows = hist.map((h) => ({ cells: [h.curDate ? fmtDate(h.curDate) : monthLabel(h.month), `${h.prev} → ${h.cur}`, fmtU(h.units) + (h.days ? ` in ${h.days} days` : "")] }));
     showTable(title, cols, rows, [`💧 ${title}`, ``, ...rows.map((r) => r.cells.join("  |  "))].join("\n"));
   };
 
@@ -764,7 +775,7 @@
     };
     const w = isWater(h);
     const detail = w
-      ? `${esc(h.names.a)} ${inr(h.a)} · ${esc(h.names.b)} ${inr(h.b)} · ${fmtU(h.units)} units`
+      ? `${esc(h.names.a)} ${inr(h.a)} · ${esc(h.names.b)} ${inr(h.b)} · ${fmtU(h.units)} units` + (h.days ? `<br>${periodText(h)} · ${h.days} days` : "")
       : `${esc(h.names.a)} ${inr(h.a)} (${fmtU(h.subU)}u) · ${esc(h.names.b)} ${inr(h.b)} (${fmtU(h.otherU)}u)`;
     li.innerHTML = `<div class="m"><b>${monthLabel(h.month)} · ${inr(h.total)}</b>
       <span>${detail}</span>
@@ -1013,12 +1024,18 @@
   }
 
   // ---- water bill (one meter, total split 50 / 50)
-  const wFields = ["wMonth", "wTotal", "wPrev", "wCur"];
+  const wFields = ["wMonth", "wTotal", "wPrev", "wCur", "wPrevDate", "wCurDate"];
+  // Days between two ISO dates (yyyy-mm-dd), or null if either is missing.
+  const utcDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const daysBetween = (a, b) => (a && b ? Math.round((utcDay(b) - utcDay(a)) / 864e5) : null);
+  const periodText = (e) => (e.prevDate && e.curDate ? `${fmtDate(e.prevDate)} → ${fmtDate(e.curDate)}` : "");
   function wCalc() {
-    const v = { total: num($("wTotal").value), prev: num($("wPrev").value), cur: num($("wCur").value) };
+    const v = { total: num($("wTotal").value), prev: num($("wPrev").value), cur: num($("wCur").value), prevDate: $("wPrevDate").value, curDate: $("wCurDate").value };
     const units = v.prev != null && v.cur != null ? v.cur - v.prev : null;
-    const out = { ok: false, v, units };
+    const days = daysBetween(v.prevDate, v.curDate);
+    const out = { ok: false, v, units, days };
     if (units != null && units < 0) return { ...out, err: "Current reading is lower than previous." };
+    if (days != null && days <= 0) return { ...out, err: "Current reading date must be after the previous reading date." };
     if (units == null || v.total == null) return out;
     const a = Math.round((v.total / 2) * 100) / 100;
     const b = Math.round((v.total - a) * 100) / 100; // a + b === total exactly
@@ -1030,6 +1047,7 @@
     $("wSplitMonth").textContent = $("wMonth").value ? ` · ${monthLabel($("wMonth").value)}` : "";
     $("wNameA").textContent = nA; $("wNameB").textContent = nB;
     $("wUnits").textContent = r.units != null ? fmtU(r.units) : "–";
+    $("wDays").textContent = r.days > 0 ? ` · over ${r.days} days` : "";
     $("wErr").hidden = !r.err; $("wErr").textContent = r.err || "";
     $("wSaveBtn").disabled = $("wShareBtn").disabled = $("wBreakupBtn").disabled = !r.ok;
     if (!r.ok) {
@@ -1040,7 +1058,7 @@
     }
     $("wAmtA").textContent = inr(r.a); $("wAmtB").textContent = inr(r.b);
     $("wMetaA").textContent = $("wMetaB").textContent = "Half the bill · 50%";
-    $("wBreakdown").innerHTML = [["Units used", fmtU(r.units)], ["Total bill", inr(r.v.total)]]
+    $("wBreakdown").innerHTML = [...(r.days > 0 ? [["Reading period", `${periodText(r.v)} (${r.days} days)`]] : []), ["Units used", fmtU(r.units)], ["Total bill", inr(r.v.total)]]
       .map(([k, val]) => `<div><span>${k}</span><b>${val}</b></div>`).join("");
     return r;
   }
@@ -1049,11 +1067,14 @@
     store.save(data);
   }
   function wEntry(r, month) {
-    return { type: "water", month, total: r.v.total, prev: r.v.prev, cur: r.v.cur, units: r.units, a: r.a, b: r.b, names: { ...data.names } };
+    return { type: "water", month, total: r.v.total, prev: r.v.prev, cur: r.v.cur, units: r.units,
+      prevDate: r.v.prevDate || "", curDate: r.v.curDate || "", days: r.days > 0 ? r.days : null,
+      a: r.a, b: r.b, names: { ...data.names } };
   }
   function wLoad(h) {
     $("wMonth").value = h.month || ""; $("wTotal").value = h.total;
     $("wPrev").value = h.prev; $("wCur").value = h.cur;
+    $("wPrevDate").value = h.prevDate || ""; $("wCurDate").value = h.curDate || "";
     wPersist(); wRender();
   }
   // If the previous reading is empty, fill it from the latest saved water month before the form's month.
@@ -1063,6 +1084,7 @@
     const last = data.water.filter((h) => h.month && (!m || h.month < m)).sort((x, y) => y.month.localeCompare(x.month))[0];
     if (!last) return;
     $("wPrev").value = last.cur;
+    if (!$("wPrevDate").value && last.curDate) $("wPrevDate").value = last.curDate;
     wPersist(); wRender();
   }
   wFields.forEach((f) => $(f).addEventListener("input", () => { wPersist(); wRender(); }));
@@ -1071,7 +1093,7 @@
     if (!m) return;
     const saved = data.water.find((h) => h.month === m);
     if (saved) { wLoad(saved); return; }
-    ["wTotal", "wPrev", "wCur"].forEach((f) => ($(f).value = ""));
+    ["wTotal", "wPrev", "wCur", "wPrevDate", "wCurDate"].forEach((f) => ($(f).value = ""));
     wPersist(); wRender(); wPrefill();
   });
   $("wSaveBtn").onclick = () => {
@@ -1089,7 +1111,8 @@
     sync.put(entry);
     // Start next month: current reading becomes previous reading.
     $("wMonth").value = nextMonth(month);
-    $("wPrev").value = r.v.cur; $("wTotal").value = $("wCur").value = "";
+    $("wPrev").value = r.v.cur; $("wPrevDate").value = r.v.curDate || "";
+    $("wTotal").value = $("wCur").value = $("wCurDate").value = "";
     wPersist(); renderHistory(); wRender();
     toast(`Saved water · ${monthLabel(month)} ✓`);
   };

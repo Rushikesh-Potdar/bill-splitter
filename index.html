@@ -256,7 +256,7 @@
   </section>
 
   <section class="card" id="resultCard">
-    <h2>Split</h2>
+    <h2>Split<span id="splitMonth"></span></h2>
     <div class="result">
       <div class="person a">
         <div class="name" id="nameA">Rushikesh</div>
@@ -321,7 +321,7 @@
   </section>
 
   <section class="card">
-    <h2>Split <small>50 / 50</small></h2>
+    <h2>Split<span id="wSplitMonth"></span> <small>50 / 50</small></h2>
     <div class="result">
       <div class="person a">
         <div class="name" id="wNameA">Rushikesh</div>
@@ -535,6 +535,7 @@
   function render() {
     const r = calc();
     const { a: nA, b: nB } = data.names;
+    $("splitMonth").textContent = $("month").value ? ` · ${monthLabel($("month").value)}` : "";
     $("subTitle").textContent = `Submeter · ${nA}`;
     $("nameA").textContent = $("rdAName").textContent = nA; $("nameB").textContent = $("rdBName").textContent = nB;
     $("mainUnits").textContent = r.mainU != null ? fmtU(r.mainU) : "–";
@@ -1026,6 +1027,7 @@
   function wRender() {
     const r = wCalc();
     const { a: nA, b: nB } = data.names;
+    $("wSplitMonth").textContent = $("wMonth").value ? ` · ${monthLabel($("wMonth").value)}` : "";
     $("wNameA").textContent = nA; $("wNameB").textContent = nB;
     $("wUnits").textContent = r.units != null ? fmtU(r.units) : "–";
     $("wErr").hidden = !r.err; $("wErr").textContent = r.err || "";

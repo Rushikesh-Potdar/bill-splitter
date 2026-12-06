@@ -803,6 +803,16 @@
 
   // ---- events
   fields.forEach((f) => $(f).addEventListener("input", () => { persistDraft(); render(); }));
+  // Picking a month: a saved month loads its own data; an unsaved one starts fresh with
+  // previous readings taken from the latest saved month before it.
+  $("month").addEventListener("change", () => {
+    const m = $("month").value;
+    if (!m) return;
+    const saved = data.history.find((h) => h.month === m);
+    if (saved) { loadEntry(saved); return; }
+    ["total", "mainCur", "subCur", "fixed", "mainPrev", "subPrev"].forEach((f) => ($(f).value = ""));
+    persistDraft(); render(); prefillPrev();
+  });
   document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     data.mode = b.dataset.mode; store.save(data); render();
   }));
